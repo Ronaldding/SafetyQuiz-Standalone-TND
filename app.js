@@ -8,7 +8,7 @@
   var PASS = "tnd";
   var KEY = { gate: "safety_quiz_tnd_access_ok", settings: "safety_quiz_tnd_settings", wrong: "safety_quiz_tnd_wrong", history: "safety_quiz_tnd_history" };
   var LETTERS = ["A", "B", "C"];
-  var ALL_CH = Array.from({ length: 22 }, function (_, i) { return i + 1; });
+  var ALL_CH = [];         // every chapter number in the bank, filled by syncChapters()
   var DEFAULTS = {
     chapters: ALL_CH, count: 50, mode: "practice", timer: "question",
     perQ: 20, totalMin: 30, shuffleQ: true, shuffleO: true, autoNext: false, onlyWrong: false
@@ -36,13 +36,21 @@
   // ---------- state ----------
   var root = document.getElementById("app");
   var bank = window.SAFETY_BANK && Array.isArray(window.SAFETY_BANK.questions) && Array.isArray(window.SAFETY_BANK.chapters) ? window.SAFETY_BANK : null;
+  var custom = bank && window.SAFETY_CUSTOM && window.XLSX ? window.SAFETY_CUSTOM : null;   // user imported chapters, optional
+  function syncChapters() {
+    if (custom) custom.merge(bank);
+    if (bank) ALL_CH = bank.chapters.map(function (c) { return c.n; });
+    DEFAULTS.chapters = ALL_CH;
+  }
+  syncChapters();
   var gateOpen = !gateSeen();
   var S = Object.assign({}, DEFAULTS, asObject(load(KEY.settings, {})));
   if (!Array.isArray(S.chapters)) S.chapters = ALL_CH;
+  S.chapters = S.chapters.filter(function (n) { return ALL_CH.indexOf(n) >= 0; });   // a custom chapter may be gone
   var wrong = asObject(load(KEY.wrong, {}));
   var history = load(KEY.history, []);
   if (!Array.isArray(history)) history = [];
-  var sheet = false;
+  var sheet = false, sheetTab = "builtin";   // builtin | custom
   var showAll = false;
   var Z = null;            // the running quiz
   var screen = "setup";    // setup | quiz | result
@@ -323,15 +331,20 @@
 
     if (sheet) {
       h += '<div class="sheet-back" data-act="sheet-close" data-self="1"><div class="sheet">' +
-        '<div class="sheet-head"><span>章節 Chapters</span><div class="acts">' +
+        '<div class="sheet-head"><span>章節 Chapters</span><div class="acts' + (sheetTab === "custom" ? " off" : "") + '">' +
         '<button data-act="ch-all" class="pill">全選</button><button data-act="ch-none" class="pill">清除</button></div></div>' +
-        '<div class="ch-grid" data-keep="sheet">';
-      bank.chapters.forEach(function (c) {
-        var on = S.chapters.indexOf(c.n) >= 0;
-        h += '<button data-act="ch" data-v="' + c.n + '" class="ch-item' + (on ? " on" : "") + '"><span class="box">' + (on ? "✓" : "") +
-          '</span><span class="name">' + c.n + ". " + esc(c.name) + '</span><span class="cnt">' + c.count + "</span></button>";
-      });
-      h += '</div><button data-act="sheet-close" class="btn-dark">完成 · 已選 ' + S.chapters.length + " 章</button></div></div>";
+        (custom ? custom.tabsHtml(sheetTab) : "");
+      if (custom && sheetTab === "custom") h += custom.panelHtml();
+      else {
+        h += '<div class="ch-grid" data-keep="sheet">';
+        bank.chapters.forEach(function (c) {
+          var on = S.chapters.indexOf(c.n) >= 0;
+          h += '<button data-act="ch" data-v="' + c.n + '" class="ch-item' + (on ? " on" : "") + (c.custom ? " custom" : "") + '"><span class="box">' + (on ? "✓" : "") +
+            '</span><span class="name">' + c.n + ". " + esc(c.name) + "</span>" + (c.custom ? '<span class="badge">自訂</span>' : "") + '<span class="cnt">' + c.count + "</span></button>";
+        });
+        h += "</div>";
+      }
+      h += '<button data-act="sheet-close" class="btn-dark">完成 · 已選 ' + S.chapters.length + " 章</button></div></div>";
     }
     return h + "</div>";
   }
@@ -375,7 +388,8 @@
       history = []; wrong = {}; save(KEY.history, []); save(KEY.wrong, {}); render();
     },
     start: function () { startQuiz(getPool(), false); },
-    "sheet-open": function () { sheet = true; render(); },
+    "sheet-open": function () { sheet = true; sheetTab = "builtin"; render(); },
+    "sheet-tab": function (el) { sheetTab = el.dataset.v; render(); },
     "sheet-close": function () { sheet = false; render(); },
     "ch-all": function () { set({ chapters: ALL_CH }); },
     "ch-none": function () { set({ chapters: [] }); },
@@ -392,6 +406,21 @@
     again: function () { startQuiz(getPool(), false); },
     setup: function () { Z = null; screen = "setup"; render(); }
   };
+  if (custom) {
+    var host = {
+      render: render,
+      // after an import or a removal: renumber, select what was just imported, drop what is gone
+      changed: function (added, ids) {
+        syncChapters();
+        ids.forEach(function (id) { delete wrong[id]; });   // a freed id never passes its old wrong count to a new question
+        save(KEY.wrong, wrong);
+        var chs = S.chapters.concat(added);
+        set({ chapters: ALL_CH.filter(function (n) { return chs.indexOf(n) >= 0; }) });
+      }
+    };
+    Object.assign(actions, custom.actions(host));
+    root.addEventListener("change", function (e) { if (e.target.id === "sq-files") custom.pickFiles(e.target, host); });
+  }
   root.addEventListener("click", function (e) {
     var el = e.target.closest("[data-act]");
     if (!el || !root.contains(el) || el.disabled) return;
