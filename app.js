@@ -301,7 +301,7 @@
     var last = history[0];
 
     var h = '<div class="page setup"><main class="setup-main">' +
-      '<div class="setup-head"><h1>職安健常識問答</h1><span class="xs muted">手冊 ' + esc(bank.edition) + " · " + bank.questions.length + " 題</span></div>" +
+      '<div class="setup-head"><h1>職安健常識問答</h1><span class="xs muted">手冊 ' + esc(bank.edition) + " · " + bank.questions.length + ' 題 · <a class="study-link" href="study.html">研讀</a></span></div>' +
       '<div id="sq-setup" class="card" data-keep="setup">';
 
     h += '<button data-act="sheet-open" class="ch-btn"><span><span class="lbl">章節 Chapters</span><span class="val">' + esc(chLabel) + '</span></span><span class="go">更改 ›</span></button>';
