@@ -163,6 +163,7 @@ b { font-weight: 700; }
 .r-card { border: 1px solid rgba(0, 0, 0, 0.1); border-radius: 24px; background: #fff; padding: 1rem; text-align: center; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06); }
 .r-score { font-size: 36px; line-height: 40px; font-weight: 700; }
 .r-sub { margin-top: 0.25rem; font-size: 14px; line-height: 20px; color: rgba(0, 0, 0, 0.6); }
+.r-set { margin-top: 0.125rem; font-size: 12px; line-height: 16px; color: rgba(0, 0, 0, 0.45); }
 .r-chs { display: flex; flex-direction: column; gap: 0.25rem; max-height: 6rem; overflow: auto; margin-top: 0.75rem; text-align: left; font-size: 12px; line-height: 16px; }
 .r-ch { display: grid; grid-template-columns: 1fr 2fr 40px; align-items: center; gap: 0.5rem; }
 .r-ch .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

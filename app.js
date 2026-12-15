@@ -248,6 +248,16 @@
     return h;
   }
 
+  // one small line listing the settings the quiz was run with
+  function settingsLine(z) {
+    var t = z.mode === "practice" ? "練習" : "考試";
+    t += z.timer === "off" ? " · 倒數 關" : z.timer === "question" ? " · 每題 " + z.perQ + " 秒" : " · 全卷 " + Math.round(z.totalSec / 60) + " 分鐘";
+    t += " · 題目亂序 " + (S.shuffleQ ? "開" : "關") + " · 選項亂序 " + (S.shuffleO ? "開" : "關");
+    if (z.mode === "practice") t += " · 自動下一題 " + (S.autoNext ? "開" : "關");
+    if (z.label.indexOf("錯題") >= 0) t += " · 只做錯題";
+    return t;
+  }
+
   // result: summary fixed, review list scrolls inside its own box
   function viewResult() {
     var z = Z, items = z.items, right = rightCount(items), pct = Math.round((right / items.length) * 100);
@@ -259,6 +269,7 @@
     var h = '<div class="full"><div class="r-main"><div class="r-card">' +
       '<div class="r-score ' + pctColor(pct) + '">' + right + " / " + items.length + " · " + pct + "%</div>" +
       '<div class="r-sub">' + Math.floor(secs / 60) + "m " + (secs % 60) + "s" + (missed ? " · " + missed + " 未答" : "") + (z.endedEarly ? " · 提早結束" : "") + " · " + esc(z.label) + "</div>" +
+      '<div class="r-set">' + esc(settingsLine(z)) + "</div>" +
       '<div class="r-chs">';
     Object.keys(byCh).sort(function (a, b) { return +a - +b; }).forEach(function (ch) {
       var c = byCh[ch];
